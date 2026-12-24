@@ -77,6 +77,38 @@ def transcript_path(cwd, sid):
     return os.path.join(PROJ_DIR, re.sub(r"[^A-Za-z0-9]", "-", cwd), sid + ".jsonl")
 
 
+def pretty_model(m):
+    """claude-opus-5-5 -> Opus 5.5; claude-sonnet-4-5-20250929 -> Sonnet 4.5."""
+    m = re.sub(r"-\d{8}$", "", m or "")
+    x = re.match(r"claude-([a-z]+)-(\d+)(?:-(\d+))?", m)
+    if not x:
+        return m
+    return x.group(1).capitalize() + " " + x.group(2) + ("." + x.group(3) if x.group(3) else "")
+
+
+def model_of(cwd, sid):
+    """The model on the agent's most recent reply."""
+    p = transcript_path(cwd, sid)
+    try:
+        size = os.path.getsize(p)
+        with open(p, "rb") as f:
+            f.seek(max(0, size - 400_000))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except Exception:
+        return ""
+    for ln in reversed(lines):
+        if '"model"' not in ln:
+            continue
+        try:
+            d = json.loads(ln)
+        except Exception:
+            continue
+        m = (d.get("message") or {}).get("model") if d.get("type") == "assistant" else None
+        if m and not m.startswith("<"):
+            return pretty_model(m)
+    return ""
+
+
 def doing_line(cwd, sid):
     p = transcript_path(cwd, sid)
     try:
@@ -333,6 +365,7 @@ class H(BaseHTTPRequestHandler):
                 row["pending"] = sum(1 for d in decs if d.get("from") == a["id"] and d.get("status") == "pending")
                 if s:
                     row["doing"], row["active_at"] = doing_line(s["cwd"], s["sessionId"])
+                    row["model"] = model_of(s["cwd"], s["sessionId"])
                 row["last_done"] = st.get("last_done", {}).get(a["id"])
                 out.append(row)
             return self._send(200, {"agents": out, "decisions": decs, "now": time.time(),

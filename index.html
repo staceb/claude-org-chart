@@ -24,6 +24,7 @@ h1{font-size:14px;font-weight:500;letter-spacing:.14em;margin:0;color:var(--brig
 .card.human:hover{transform:none}
 .title{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--bright)}
 .sess{font-size:11px;color:var(--dim);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+.sess .mdl{color:#b9b2a5}
 .st{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:9px;color:var(--ink)}
 .dot{width:8px;height:8px;border-radius:50%;background:#4a443b;flex:none}
 .busy .dot{background:var(--green);box-shadow:0 0 8px var(--green);animation:p 1.2s ease-in-out infinite}
@@ -111,7 +112,7 @@ function card(a,now){
   return '<div class="card '+s[0]+'" id="c-'+a.id+'" onclick="openD(\''+a.id+'\')" title="Open">'+
     (a.pending?'<span class="badge">'+a.pending+'</span>':'')+
     (isNewDone(a)?'<span class="fin">FINISHED</span>':'')+
-    '<div class="title">'+esc(a.title)+'</div><div class="sess">'+esc(a.session||'')+'</div>'+
+    '<div class="title">'+esc(a.title)+'</div><div class="sess">'+esc(a.session||'')+(a.model?' · <span class="mdl">'+esc(a.model)+'</span>':'')+'</div>'+
     '<div class="st"><span class="dot"></span>'+s[1]+'</div>'+
     (s[0]==='idle'&&a.last_done&&a.last_done.text?'<div class="lastdone"><b>Last job · '+ago(a.last_done.at,now).replace('active ','')+'</b>'+esc(a.last_done.text)+'</div>':
      a.doing?'<div class="doing">'+esc(a.doing)+'</div>':'')+
