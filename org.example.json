@@ -1,0 +1,9 @@
+[
+ {"id": "me", "title": "Founder", "who": "Alex", "parent": null, "human": true},
+ {"id": "lead", "title": "Head of Marketing", "session": "marketing-lead", "parent": "me",
+  "cwd": "/Users/you/projects/my-app/marketing"},
+ {"id": "research", "title": "Researcher", "session": "researcher", "parent": "lead",
+  "cwd": "/Users/you/projects/my-app/marketing", "brief": "agents/researcher.md"},
+ {"id": "video", "title": "Video Studio", "session": "video-studio", "parent": "lead",
+  "cwd": "/Users/you/projects/my-app/video", "brief": "agents/video-studio.md"}
+]

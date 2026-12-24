@@ -1,0 +1,7 @@
+org.json
+state.json
+state.json.tmp
+decisions/
+__pycache__/
+*.bak*
+.DS_Store

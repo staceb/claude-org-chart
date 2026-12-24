@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:wght@400;600&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team</title>
+<style>
+:root{--paper:#0a0806;--card:#13100c;--ink:#cfc9bd;--bright:#efece4;--dim:#6e675c;--rule:#2b251d;--gold:#d9c9a3;--green:#7dff9b;--amber:#f2b45a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Newsreader',Georgia,serif;font-size:16px}
+.mono,.lbl,h1,.title,.st,button{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:22px 28px 6px}
+h1{font-size:14px;font-weight:500;letter-spacing:.14em;margin:0;color:var(--bright)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;padding:10px 28px 40px}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+#tree{position:relative;padding:10px 0 20px}
+#lines{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.row{display:flex;justify-content:center;gap:16px;margin:0 0 54px;flex-wrap:wrap;position:relative;z-index:1}
+.card{width:196px;min-height:118px;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px 13px 11px;cursor:pointer;transition:border-color .15s,transform .15s;position:relative}
+.card:hover{border-color:#5b5245;transform:translateY(-1px)}
+.card.human{cursor:default;text-align:center;min-height:0;border-color:#3a3226}
+.card.human:hover{transform:none}
+.title{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--bright)}
+.sess{font-size:11px;color:var(--dim);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+.st{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:9px;color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:#4a443b;flex:none}
+.busy .dot{background:var(--green);box-shadow:0 0 8px var(--green);animation:p 1.2s ease-in-out infinite}
+.wait .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.idle .dot{background:#9a9283}
+.shell .dot{background:#7fb0ff}
+@keyframes p{50%{opacity:.35}}
+.doing{font-size:13.5px;line-height:1.3;color:#b9b2a5;margin-top:7px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ago{font-size:10px;color:var(--dim);margin-top:6px;font-family:'IBM Plex Mono',monospace}
+.badge{position:absolute;top:-8px;right:-8px;background:var(--amber);color:#1a1208;font:500 11px 'IBM Plex Mono',monospace;border-radius:10px;padding:2px 7px}
+aside h2{font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--bright);margin:14px 0 12px;display:flex;justify-content:space-between}
+.dec{position:relative;background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--amber);border-radius:6px;padding:14px;margin-bottom:12px}
+.dec .x{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:transparent;color:var(--dim,#8a8478);font-size:20px;line-height:32px;padding:0;cursor:pointer;border-radius:4px}
+.dec .x:hover{color:var(--bright);background:rgba(255,255,255,.06)}
+.dec:not(.done) .lbl:first-of-type{padding-right:30px}
+.dec .q{font-size:18px;line-height:1.3;color:var(--bright);margin:6px 0 8px}
+.dec .d{font-size:15px;line-height:1.45;white-space:pre-wrap}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+button{all:unset;cursor:pointer;font-size:12px;letter-spacing:.04em;padding:9px 11px;border:1px solid #3a3226;border-radius:4px;color:var(--bright)}
+button:hover{border-color:var(--gold)}
+button.send{background:var(--gold);color:#16120c;border-color:var(--gold);text-align:center;margin-top:6px}
+textarea{width:100%;margin-top:8px;background:#0d0b08;border:1px solid var(--rule);color:var(--bright);border-radius:4px;padding:8px;font:15px 'Newsreader',Georgia,serif;min-height:52px;resize:vertical}
+.done{opacity:.55;border-left-color:#3a3226}
+.done .a{font-size:14px;margin-top:6px;color:var(--gold)}
+.empty{color:var(--dim);font-size:15px;padding:10px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1912;border:1px solid var(--rule);padding:10px 16px;border-radius:6px;font:12px 'IBM Plex Mono',monospace;opacity:0;transition:opacity .3s}
+details summary{cursor:pointer;list-style:none}
+.fin{position:absolute;top:-8px;left:10px;background:var(--green);color:#06210f;font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;border-radius:10px;padding:2px 7px}
+.lastdone{font-size:13.5px;line-height:1.3;color:#b9b2a5;margin-top:7px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lastdone b{font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#b9b2a5;text-transform:uppercase;display:block;margin-bottom:2px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:#0f0c09;border-left:1px solid var(--rule);transform:translateX(100%);transition:transform .25s;z-index:20;display:flex;flex-direction:column}
+#drawer.on{transform:none}
+#drawer .hd{padding:18px 20px 10px;border-bottom:1px solid var(--rule);position:relative}
+#drawer .hd .x{position:absolute;top:10px;right:10px;width:36px;height:36px;font-size:22px;text-align:center;border:0;padding:0;line-height:36px}
+#drawer .bd{flex:1;overflow:auto;padding:16px 20px}
+#drawer .reply{white-space:pre-wrap;font-size:15.5px;line-height:1.45;color:var(--ink)}
+#drawer .ft{padding:12px 20px 18px;border-top:1px solid var(--rule)}
+#drawer .ft textarea{min-height:80px}
+#drawer .row2{display:flex;gap:8px;margin-top:8px}
+#drawer .row2 button{flex:1;text-align:center}
+.feed{font-size:14px;line-height:1.35;padding:9px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.feed{position:relative;padding-right:26px}
+.feed .fx{position:absolute;top:6px;right:0;background:none;border:0;color:#7d776d;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer}
+.feed .fx:hover{color:#e8e2d6}
+.feed .lbl{display:block;margin-bottom:2px}
+.feed .k-done{color:var(--green)} .feed .k-waiting{color:var(--amber)} .feed .k-said{color:var(--gold)}
+.feed .tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#b9b2a5}
+</style>
+</head>
+<body>
+<header><h1 id="team">TEAM</h1><span class="lbl" id="upd"></span></header>
+<div class="wrap">
+  <section id="tree"><svg id="lines"></svg><div id="rows"></div></section>
+  <aside>
+    <h2><span>Waiting on you</span><span id="pc" style="color:var(--amber)"></span></h2>
+    <div id="pending"></div>
+    <h2 style="margin-top:26px"><span>Recent activity</span></h2>
+    <div id="feed"></div>
+    <details id="hist"><summary><h2><span>Answered</span><span id="ac" class="lbl"></span></h2></summary><div id="answered"></div></details>
+  </aside>
+</div>
+<div id="toast"></div>
+<div id="drawer"><div class="hd"><button class="x" aria-label="Close" onclick="closeD()">&times;</button><div class="title" id="d-title"></div><div class="st" id="d-st"></div></div>
+<div class="bd"><div class="lbl" style="margin-bottom:8px">Last message</div><div class="reply" id="d-reply"></div></div>
+<div class="ft"><textarea id="d-msg" placeholder="Message this agent. It's typed into its Terminal session for you."></textarea>
+<div class="row2"><button onclick="openA(curId)">Open in Terminal</button><button class="send" onclick="say()">Send</button></div></div></div>
+<script>
+var S={agents:[],decisions:[]}, drafts={};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(function(){e.style.opacity=0},2600)}
+function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Org':'1'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function ago(t,now){if(!t)return'';var s=Math.max(0,now-t);return s<60?'active just now':s<3600?'active '+Math.round(s/60)+' min ago':s<86400?'active '+Math.round(s/3600)+' h ago':'active '+Math.round(s/86400)+' d ago'}
+function stateOf(a){
+  if(a.human) return ['','Founder'];
+  if(!a.running) return ['','Not running · click to start'];
+  if(a.pending) return ['wait','Waiting on you'];
+  if(a.status==='waiting') return ['wait','Needs you in Terminal · click'];
+  if(a.status==='busy') return ['busy','Working'];
+  if(a.status==='shell') return ['shell','Running a command'];
+  return ['idle','Idle'];
+}
+function card(a,now){
+  var s=stateOf(a);
+  if(a.human) return '<div class="card human" id="c-'+a.id+'"><div class="title">'+esc(a.who)+'</div><div class="sess">'+esc(a.title)+'</div></div>';
+  return '<div class="card '+s[0]+'" id="c-'+a.id+'" onclick="openD(\''+a.id+'\')" title="Open">'+
+    (a.pending?'<span class="badge">'+a.pending+'</span>':'')+
+    (isNewDone(a)?'<span class="fin">FINISHED</span>':'')+
+    '<div class="title">'+esc(a.title)+'</div><div class="sess">'+esc(a.session||'')+'</div>'+
+    '<div class="st"><span class="dot"></span>'+s[1]+'</div>'+
+    (s[0]==='idle'&&a.last_done&&a.last_done.text?'<div class="lastdone"><b>Last job · '+ago(a.last_done.at,now).replace('active ','')+'</b>'+esc(a.last_done.text)+'</div>':
+     a.doing?'<div class="doing">'+esc(a.doing)+'</div>':'')+
+    (a.active_at?'<div class="ago">'+ago(a.active_at,now)+'</div>':'')+'</div>';
+}
+function render(){
+  var A=S.agents, by={}, levels=[];
+  A.forEach(function(a){by[a.id]=a});
+  function depth(a){var d=0;while(a.parent&&by[a.parent]){d++;a=by[a.parent]}return d}
+  A.forEach(function(a){var d=depth(a);(levels[d]=levels[d]||[]).push(a)});
+  document.getElementById('rows').innerHTML=levels.map(function(l){return '<div class="row">'+l.map(function(a){return card(a,S.now)}).join('')+'</div>'}).join('');
+  drawLines(A);
+  var pend=S.decisions.filter(function(d){return d.status==='pending'}).reverse();
+  var done=S.decisions.filter(function(d){return d.status!=='pending'}).reverse();
+  document.getElementById('pc').textContent=pend.length||'';
+  document.getElementById('ac').textContent=done.length||'';
+  var P=document.getElementById('pending');
+  var active=document.activeElement&&document.activeElement.tagName==='TEXTAREA';
+  if(!active) P.innerHTML=pend.length?pend.map(decHtml).join(''):'<div class="empty">Nothing waiting on you.</div>';
+  document.getElementById('answered').innerHTML=done.slice(0,30).map(function(d){
+    return '<div class="dec done"><div class="lbl">'+esc(nameOf(d.from))+' · '+esc(d.answered_at||'')+'</div><div class="q">'+esc(d.title)+'</div><div class="a">'+(d.status==='dismissed'?'Closed without an answer':esc(d.answer))+'</div>'+
+      (d.delivery==='offline'?'<div class="lbl" style="margin-top:6px">Agent was offline · it will see this in the file</div>':'')+'</div>'}).join('');
+  document.getElementById('upd').textContent='updated '+new Date().toLocaleTimeString();
+}
+function nameOf(id){var a=S.agents.filter(function(x){return x.id===id})[0];return a?a.title:id}
+function decHtml(d){
+  var f=esc(d.file);
+  return '<div class="dec"><button class="x" title="Close without answering" aria-label="Close without answering" onclick="dismiss(\''+f+'\')">&times;</button><div class="lbl">From '+esc(nameOf(d.from))+'</div><div class="q">'+esc(d.title)+'</div><div class="d">'+esc(d.detail)+'</div>'+
+   '<div class="opts">'+(d.options||[]).map(function(o){return '<button onclick="answer(\''+f+'\',this.textContent)">'+esc(o)+'</button>'}).join('')+'</div>'+
+   '<textarea id="t-'+f+'" placeholder="Or write your own answer">'+esc(drafts[d.file]||'')+'</textarea>'+
+   '<button class="send" style="display:block" onclick="answer(\''+f+'\',document.getElementById(\'t-'+f+'\').value)">Send answer</button></div>';
+}
+function drawLines(A){
+  var svg=document.getElementById('lines'), tr=document.getElementById('tree').getBoundingClientRect(), h='';
+  A.forEach(function(a){ if(!a.parent) return;
+    var c=document.getElementById('c-'+a.id), p=document.getElementById('c-'+a.parent); if(!c||!p) return;
+    var r1=p.getBoundingClientRect(), r2=c.getBoundingClientRect();
+    var x1=r1.left+r1.width/2-tr.left, y1=r1.bottom-tr.top, x2=r2.left+r2.width/2-tr.left, y2=r2.top-tr.top, my=(y1+y2)/2;
+    var dashed=a.id==='app'?' stroke-dasharray="4 4"':'';
+    h+='<path d="M'+x1+' '+y1+' C'+x1+' '+my+' '+x2+' '+my+' '+x2+' '+y2+'" fill="none" stroke="#3a3226" stroke-width="1.4"'+dashed+'/>';
+  });
+  svg.setAttribute('width',tr.width); svg.setAttribute('height',tr.height); svg.innerHTML=h;
+}
+function openA(id){post('/api/open',{id:id}).then(function(r){toast(r.result==='focused'?'Brought to the front':r.result==='opened'?'Opening in Terminal…':'Could not open')})}
+function answer(file,text){
+  text=(text||'').trim(); if(!text){toast('Write an answer first');return}
+  post('/api/answer',{file:file,answer:text}).then(function(r){delete drafts[file];toast(r.result==='delivered'?'Sent to the agent':'Saved · the agent is offline, it will see it in the file');document.activeElement&&document.activeElement.blur();load()});
+}
+function dismiss(file){post('/api/dismiss',{file:file}).then(function(r){delete drafts[file];toast(r.result==='ok'?'Closed':'Could not close');load()})}
+document.addEventListener('input',function(e){if(e.target.id&&e.target.id.indexOf('t-')===0)drafts[e.target.id.slice(2)]=e.target.value});
+var seenDone=JSON.parse(localStorage.getItem('seenDone')||'{}'), curId=null, lastFeed=null;
+function isNewDone(a){return a.last_done&&!a.last_done.seeded&&a.last_done.at>(seenDone[a.id]||0)}
+function openD(id){var a=S.agents.filter(function(x){return x.id===id})[0];if(!a)return;curId=id;
+  if(a.last_done){seenDone[id]=a.last_done.at;localStorage.setItem('seenDone',JSON.stringify(seenDone))}
+  document.getElementById('d-title').textContent=a.title;
+  var st=stateOf(a);document.getElementById('d-st').innerHTML='<span class="dot"></span>'+st[1];document.getElementById('d-st').className='st '+st[0];
+  document.getElementById('d-reply').textContent='Loading…';
+  document.getElementById('drawer').classList.add('on');render();
+  fetch('/api/agent/'+id).then(function(r){return r.json()}).then(function(d){if(curId===id)document.getElementById('d-reply').textContent=d.reply||(a.running?'Nothing written yet.':'Not running. Open in Terminal to start it.')});
+  setTimeout(function(){document.getElementById('d-msg').focus()},250)}
+function closeD(){document.getElementById('drawer').classList.remove('on');curId=null}
+function say(){var t=document.getElementById('d-msg').value.trim();if(!t){toast('Write a message first');return}
+  post('/api/say',{id:curId,text:t}).then(function(r){
+    if(r.result==='delivered'){document.getElementById('d-msg').value='';toast(r.busy?'Sent · it will read it after its current step':'Sent')}
+    else if(r.result==='waiting')toast('It is on a prompt in Terminal. Answer that there first.');
+    else toast('Not running. Open it in Terminal first.');load()})}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeD();if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.id==='d-msg')say()});
+function dismissFeed(at,btn){var row=btn.parentNode;row.style.display='none';
+  S.feed=(S.feed||[]).filter(function(x){return x.at!==at});
+  post('/api/feed-dismiss',{at:at}).catch(function(){row.style.display=''})}
+function renderFeed(){var F=(S.feed||[]).slice().reverse();
+  document.getElementById('feed').innerHTML=F.length?F.slice(0,15).map(function(f){var k={done:'Finished',waiting:'Needs you',said:'You said'}[f.kind]||f.kind;
+    return '<div class="feed" onclick="openD(\''+esc(f.from)+'\')"><button class="fx" title="Clear" onclick="event.stopPropagation();dismissFeed('+f.at+',this)">&times;</button><span class="lbl"><span class="k-'+esc(f.kind)+'">'+k+'</span> · '+esc(nameOf(f.from))+' · '+ago(f.at,S.now).replace('active ','')+'</span><span class="tx">'+esc(f.text)+'</span></div>'}).join(''):'<div class="empty">Nothing yet. Finished jobs show up here.</div>';
+  var newest=F[0]; if(lastFeed!==null&&newest&&newest.at>lastFeed&&newest.kind!=='said')toast(nameOf(newest.from)+(newest.kind==='done'?' finished':' needs you'));
+  if(newest)lastFeed=Math.max(lastFeed||0,newest.at); else if(lastFeed===null)lastFeed=0}
+function load(){fetch('/api/state').then(function(r){return r.json()}).then(function(d){S=d;if(d.team){document.getElementById('team').textContent=d.team.toUpperCase();document.title=d.team}render();renderFeed()}).catch(function(){document.getElementById('upd').textContent='server not reachable'})}
+window.addEventListener('resize',function(){drawLines(S.agents)});
+load(); setInterval(load,3000);
+</script>
+</body>
+</html>
