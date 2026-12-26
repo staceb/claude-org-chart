@@ -63,6 +63,7 @@ details summary{cursor:pointer;list-style:none}
 #drawer .reply{white-space:pre-wrap;font-size:15.5px;line-height:1.45;color:var(--ink)}
 #drawer .ft{padding:12px 20px 18px;border-top:1px solid var(--rule)}
 #drawer .ft textarea{min-height:80px}
+textarea.drop{border-color:#c9b27c;box-shadow:0 0 0 2px rgba(201,178,124,.35)}
 #drawer .row2{display:flex;gap:8px;margin-top:8px}
 #drawer .row2 button{flex:1;text-align:center}
 .feed{font-size:14px;line-height:1.35;padding:9px 0;border-bottom:1px solid var(--rule);cursor:pointer}
@@ -89,7 +90,7 @@ details summary{cursor:pointer;list-style:none}
 <div id="toast"></div>
 <div id="drawer"><div class="hd"><button class="x" aria-label="Close" onclick="closeD()">&times;</button><div class="title" id="d-title"></div><div class="st" id="d-st"></div></div>
 <div class="bd"><div class="lbl" style="margin-bottom:8px">Last message</div><div class="reply" id="d-reply"></div></div>
-<div class="ft"><textarea id="d-msg" placeholder="Message this agent. It's typed into its Terminal session for you."></textarea>
+<div class="ft"><textarea id="d-msg" placeholder="Message this agent. It's typed into its Terminal session for you. Drop or paste images here."></textarea>
 <div class="row2"><button onclick="openA(curId)">Open in Terminal</button><button class="send" onclick="say()">Send</button></div></div></div>
 <script>
 var S={agents:[],decisions:[]}, drafts={};
@@ -180,6 +181,21 @@ function say(){var t=document.getElementById('d-msg').value.trim();if(!t){toast(
     else if(r.result==='waiting')toast('It is on a prompt in Terminal. Answer that there first.');
     else toast('Not running. Open it in Terminal first.');load()})}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeD();if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.id==='d-msg')say()});
+// Images: drop or paste into any message box. Each is saved on this Mac and its path goes into the text, so the agent can open it.
+function insertAt(ta,s){var a=ta.selectionStart||ta.value.length,b=ta.selectionEnd||a,pre=ta.value.slice(0,a),post=ta.value.slice(b);
+  var sep=pre&&!/\s$/.test(pre)?' ':'';ta.value=pre+sep+s+' '+post;var c=(pre+sep+s+' ').length;ta.selectionStart=ta.selectionEnd=c;ta.focus()}
+function uploadImages(ta,files){var imgs=[].filter.call(files||[],function(f){return /^image\//.test(f.type)});
+  if(!imgs.length){toast('Only images can be dropped here');return}
+  imgs.forEach(function(f){toast('Adding image…');
+    fetch('/api/upload',{method:'POST',headers:{'Content-Type':f.type||'application/octet-stream','X-Org':'1'},body:f})
+      .then(function(r){return r.json()}).then(function(d){if(d.path){insertAt(ta,'[image: '+d.path+']');toast('Image added')}else toast(d.error||'Could not add image')})
+      .catch(function(){toast('Could not add image')})})}
+document.addEventListener('dragover',function(e){var ta=e.target.closest&&e.target.closest('textarea');if(ta){e.preventDefault();ta.classList.add('drop')}});
+document.addEventListener('dragleave',function(e){if(e.target.tagName==='TEXTAREA')e.target.classList.remove('drop')});
+document.addEventListener('drop',function(e){var ta=e.target.closest&&e.target.closest('textarea');if(!ta)return;
+  if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();ta.classList.remove('drop');uploadImages(ta,e.dataTransfer.files)}});
+document.addEventListener('paste',function(e){var ta=e.target.closest&&e.target.closest('textarea');if(!ta||!e.clipboardData)return;
+  var fs=[].filter.call(e.clipboardData.files||[],function(f){return /^image\//.test(f.type)});if(fs.length){e.preventDefault();uploadImages(ta,fs)}});
 function dismissFeed(at,btn){var row=btn.parentNode;row.style.display='none';
   S.feed=(S.feed||[]).filter(function(x){return x.at!==at});
   post('/api/feed-dismiss',{at:at}).catch(function(){row.style.display=''})}

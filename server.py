@@ -24,6 +24,22 @@ TEAM = os.environ.get("ORG_TEAM", "Agent Team")
 os.makedirs(DEC_DIR, exist_ok=True)
 DEC_RE = re.compile(r"^[A-Za-z0-9_.-]{1,120}\.json$")
 LOCK = threading.Lock()
+UPLOAD_DIR = os.path.join(HERE, "uploads")
+UPLOAD_MAX = 20 * 1024 * 1024
+
+
+def image_ext(b):
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if b[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if b[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        return "webp"
+    if b[4:8] == b"ftyp" and b[8:12] in (b"heic", b"heix", b"mif1", b"msf1", b"hevc"):
+        return "heic"
+    return None
 
 
 def load_org():
@@ -251,10 +267,11 @@ def open_agent(a):
         if t and osa(FOCUS, t).stdout.strip() == "ok":
             return "focused"
     st = load_state()
-    sid = st["sessions"].get(a["id"])
+    sid = st["sessions"].get(a["id"]) or a.get("resume")
     cwd = a.get("cwd") or os.path.expanduser("~")
     if sid:
-        cmd = f"cd {shq(cwd)} && claude --resume {shq(sid)}"
+        # -n keeps the session's name, so the chart recognises it once it's running
+        cmd = f"cd {shq(cwd)} && claude --resume {shq(sid)} -n {shq(a['session'])}"
     elif a.get("brief"):
         rules = os.environ.get("ORG_RULES", "")
         first = (f"You are the {a['title']} agent for {TEAM}. Read "
@@ -383,6 +400,24 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._ok_host() or self.headers.get("X-Org") != "1":
             return self._send(403, {"error": "forbidden"})
+        if self.path == "/api/upload":
+            # An image dropped or pasted into a message box. Saved locally; the message carries its path.
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                n = 0
+            if n <= 0 or n > UPLOAD_MAX:
+                return self._send(413, {"error": "image too large (max 20 MB)"})
+            data = self.rfile.read(n)
+            ext = image_ext(data)
+            if not ext:
+                return self._send(400, {"error": "not an image (png, jpg, gif, webp or heic)"})
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
+            name = time.strftime("%Y%m%d-%H%M%S-") + os.urandom(3).hex() + "." + ext
+            p = os.path.join(UPLOAD_DIR, name)
+            with open(p, "wb") as fh:
+                fh.write(data)
+            return self._send(200, {"path": p})
         try:
             n = min(int(self.headers.get("Content-Length", 0)), 20000)
             body = json.loads(self.rfile.read(n) or b"{}")

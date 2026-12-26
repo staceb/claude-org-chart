@@ -12,6 +12,7 @@ It's one Python file (standard library only) and one HTML page. It runs on your 
 - **"Finished" notices.** When an agent goes from working to idle, its card gets a FINISHED tag and a macOS notification. The card shows its last message under "Last job".
 - **Needs-you alerts.** When an agent stops on a permission or choice prompt, you get a notification saying it needs you.
 - **Message an agent from the page.** Click a card to open a panel with the agent's full last message and a text box. Your message is typed into that agent's session, prefixed with "[From <you>, via the org chart]". It refuses to type while the agent is on a prompt, so a message can never answer a permission question by accident.
+- **Images in messages.** Drop or paste an image into any message box. It's saved in `uploads/` on your Mac, and its path goes into the message, so the agent can open it. PNG, JPG, GIF, WebP and HEIC up to 20 MB; anything else is refused.
 - **Decision queue.** Agents can drop a JSON file into `decisions/` to ask you something. It shows under "Waiting on you" with buttons. Your answer is typed back into the agent's session.
 - **Recent activity feed.** Finished jobs, needs-you alerts and your own messages, newest first. Clear entries one at a time with ×.
 - **Open or reopen an agent.** "Open in Terminal" brings its window to the front, or resumes the session if it isn't running.
@@ -45,6 +46,7 @@ One entry per person or agent:
 | `session` | The Claude Code session name (`claude -n <session>`) |
 | `cwd` | The absolute folder the session runs in. Used to find its transcript and to reopen it |
 | `brief` | Optional. A file the agent reads when the chart starts it fresh |
+| `resume` | Optional. A Claude Code session id to resume when you open this agent, for bringing an existing conversation into the chart under its `session` name |
 
 ### Decision files
 
@@ -83,4 +85,4 @@ To keep it running, use a LaunchAgent (`launchctl`) or any process manager.
 - `server.py`: the server, file watcher and notifications
 - `index.html`: the page
 - `org.example.json`: a sample team
-- `state.json`, `decisions/`: created at runtime and ignored by git
+- `state.json`, `decisions/`, `uploads/`: created at runtime and ignored by git
